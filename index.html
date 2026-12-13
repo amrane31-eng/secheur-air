@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Cycle du sécheur d’air · Opérateurs</title>
+<meta name="claude:search" content="Simulateur simple du cycle d’un sécheur d’air à régénération par soufflante pour les opérateurs : marche/arrêt, phase en cours (dépressurisation, réchauffage, refroidissement, refroidissement secondaire, pressurisation et égalisation), temps restant, état des vannes par tour (A, B, commun) avec rôle des vannes, synchronisation sur le compteur Min. du HMI avec heures prévues des phases, et synoptique type écran HMI avec valeurs simulées des instruments. Interface claire ou sombre.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#f0e43c">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#e9ecef;--cd:#fff;--tx:#17202b;--mu:#566273;--bd:#c5ccd6;--ok:#17963f;--of:#9aa4b2;--er:#d03232;--ac:#1c64c8;--sy:#f1eec2;--c0:#d98200;--c1:#d03232;--c2:#1c8fd0;--c3:#7a8594;--c4:#8a52c8;--c5:#17963f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f141b;--cd:#18202b;--tx:#e6ebf2;--mu:#93a0b2;--bd:#2c3746;--ok:#35c466;--of:#4b5666;--er:#ff5c5c;--ac:#5aa0ff;--sy:#1b2330;--c0:#f0a63a;--c1:#ff6b6b;--c2:#4fb3f0;--c3:#8f9bad;--c4:#b08af0;--c5:#35c466}}
+:root[data-theme=dark]{--bg:#0f141b;--cd:#18202b;--tx:#e6ebf2;--mu:#93a0b2;--bd:#2c3746;--ok:#35c466;--of:#4b5666;--er:#ff5c5c;--ac:#5aa0ff;--sy:#1b2330;--c0:#f0a63a;--c1:#ff6b6b;--c2:#4fb3f0;--c3:#8f9bad;--c4:#b08af0;--c5:#35c466}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;padding:10px;background:var(--bg);color:var(--tx);font:15px/1.4 "Segoe UI",system-ui,sans-serif}
+h1{font-size:19px;margin:0}h2{font-size:14px;margin:0 0 8px;color:var(--mu)}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.pill{padding:4px 14px;border-radius:14px;font-weight:700;color:#fff;background:var(--of)}.pill.run{background:var(--ok)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0 10px}
+button,select{font:inherit;padding:10px 14px;border-radius:8px;border:1px solid var(--bd);background:var(--cd);color:var(--tx)}
+button.p{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:700}button:active{opacity:.7}
+.g{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.g{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.c{background:var(--cd);border:1px solid var(--bd);border-radius:10px;padding:12px;min-width:0}
+#now{border-left:10px solid var(--of)}
+#pn{font-size:28px;font-weight:800;line-height:1.15}
+#pd{margin:6px 0 10px;color:var(--mu)}
+.big{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+.k{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.k span{display:block;color:var(--mu);font-size:13px}
+.k b{font-size:18px;font-variant-numeric:tabular-nums}
+.ch{display:inline-block;padding:2px 10px;border-radius:12px;margin:0 6px 4px 0;color:#fff;font-weight:600;background:var(--of)}.ch.on{background:var(--ok)}
+.tl{position:relative;display:flex;height:26px;border-radius:6px;overflow:hidden;margin:8px 0 14px}
+.tl i{display:block;min-width:5px}
+.cu{position:absolute;top:-3px;bottom:-3px;width:3px;background:var(--tx)}
+.st{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px;border-radius:8px;margin-bottom:5px;border:1px solid var(--bd);background-repeat:no-repeat;background-size:0% 100%}
+.st.on{border-width:2px;font-weight:700}.vs{flex-basis:100%;font-weight:400;font-size:13px;color:var(--mu);line-height:1.5}.vs b{color:var(--tx);font-weight:600}
+.st u{width:14px;height:14px;border-radius:50%;flex:none;text-decoration:none}
+.st em{margin-left:auto;font-style:normal;color:var(--mu);font-size:13px;text-align:right}
+svg{width:100%;height:auto;display:block}
+#sy{background:var(--sy);border-radius:8px}
+text{fill:var(--tx);font:10px "Segoe UI",system-ui,sans-serif}
+.p1{stroke:var(--mu);stroke-width:3;fill:none}
+.vv{fill:var(--of);stroke:var(--tx);stroke-width:1}.vv.on{fill:var(--ok)}
+.tw{stroke:var(--tx);stroke-width:1.5}.tw.dr{fill:var(--ok)}.tw.rg{fill:var(--c2)}
+.eq{fill:var(--of);stroke:var(--tx)}.eq.on{fill:var(--er)}
+.lg{font-size:13px;color:var(--mu);margin-top:6px}
+#sy{background:#f0e43c;border:3px solid #444}#sy text{fill:#111;font:bold 11px Arial,Helvetica,sans-serif}#sy .tg{font-size:11px}#sy .iv{fill:#fff;font-size:15px}#sy .un{font-size:10px}#sy .tt{font-size:20px;font-style:italic;text-decoration:underline}#sy .big{fill:#fff;font-size:30px}#sy .wt{fill:#fff}.spin{animation:sp 1s linear infinite;transform-box:fill-box;transform-origin:center}@keyframes sp{to{transform:rotate(360deg)}}.rl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}.rl b{white-space:nowrap}
+</style></head><body>
+<header><h1>Cycle du sécheur d’air</h1><span id="sta" class="pill">ARRÊT</span></header>
+<div class="bar">
+<button id="bR" class="p">▶ MARCHE</button><button id="bN">Phase suivante ⏭</button><button id="bZ">Remise à zéro</button>
+<label>Vitesse <select id="sp"><option value="1">×1 (temps réel)</option><option value="60" selected>×60</option><option value="300">×300</option><option value="1200">×1200</option></select></label>
+</div>
+<div class="bar" style="background:var(--cd);border:1px solid var(--bd);border-radius:10px;padding:8px 10px"><b>Synchroniser avec l’unité</b><label>Tour en séchage <select id="sT"><option value="0">Tour A (gauche)</option><option value="1">Tour B (droite)</option></select></label><label>Compteur « Min. » du HMI <input id="sM" type="number" min="0" max="359" inputmode="numeric" placeholder="0–359" style="width:90px;padding:9px;border:1px solid var(--bd);border-radius:8px;background:var(--cd);color:var(--tx);font:inherit"></label><button id="bS" class="p">Synchroniser</button><span id="sS" class="mu"></span></div>
+<div class="g">
+<section class="c" id="now"><h2>Phase en cours</h2><div id="pn">—</div><div id="pd"></div>
+<div class="k"><div><span>Temps restant dans la phase</span><b id="tr">—</b></div><div><span>Temps écoulé dans la phase</span><b id="te">—</b></div>
+<div><span>Avant bascule des tours</span><b id="tb">—</b></div><div><span>Position dans le cycle de 12 h</span><b id="tc">—</b></div><div style="grid-column:1/-1"><span>Prochaine phase</span><b id="nx">—</b></div></div>
+</section>
+<section class="c"><h2>Synoptique · valeurs simulées des instruments</h2><svg id="sy" viewBox="0 0 800 520"></svg><div class="lg">Pastille verte = vanne ouverte (alimentée), rouge = fermée. Tour verte = en séchage, bleue = en régénération. Valeurs des instruments simulées d’après des relevés de l’écran réel : pour les mesures réelles, lire le HMI de l’unité.</div></section>
+<section class="c"><h2>Déroulement d’un demi-cycle (6 h) · vert = ouverte / ON, gris = fermée / OFF</h2><div class="tl" id="tl"></div><div id="sl"></div></section>
+<section class="c" style="grid-column:1/-1"><h2>État des vannes · vert = ouverte / ON, gris = fermée / OFF</h2><div id="vc"></div><h2 style="margin-top:14px">Rôle des vannes</h2><div class="rl"><b>CV-01 / CV-02</b><span>Entrée air humide : tour A / tour B</span><b>CV-03 / CV-04</b><span>Échappement vers le silencieux : tour A / tour B</span><b>CV-05 / CV-06</b><span>Entrée de l’air chaud de régénération : tour A / tour B</span><b>CV-07</b><span>Ligne entre les deux tours : refroidissement secondaire, puis pressurisation / égalisation</span><b>CV-08 / CV-09</b><span>Sortie air sec : tour A / tour B</span><b>PV-001</b><span>Ouverte pendant la dépressurisation (5 premières minutes)</span></div></section>
+<section class="c" style="grid-column:1/-1"><h2>Rappel</h2><p style="margin-top:0">Le sécheur a deux tours. Pendant que l’une sèche l’air, l’autre est régénérée. Toutes les 6 heures, les rôles s’inversent.</p></section>
+</div>
+<footer style="text-align:right;margin:14px 4px 4px;color:var(--mu);font-size:14px;font-style:italic">by amrane</footer>
+<script>
+const $=id=>document.getElementById(id);
+// [nom, début, fin (min), couleur, description]
+const PH=[
+["Dépressurisation",0,5,"var(--c0)","La tour qui vient de sécher est mise à l’atmosphère par le silencieux. PV-001 est ouverte."],
+["Réchauffage",5,120,"var(--c1)","Le blower et le réchauffeur envoient de l’air chaud dans la tour pour chasser l’humidité du tamis. TT-03 monte jusqu’à la consigne de 165 °C."],
+["Refroidissement",120,155,"var(--c2)","Le réchauffeur est arrêté et le blower refroidit le tamis. À 150 min, le blower et la vanne de régénération s’arrêtent ; CV-07 s’ouvre à 155 min."],
+["Refroidissement secondaire",155,345,"color-mix(in srgb,var(--c2) 55%,var(--c5))","CV-07 est ouverte : un peu d’air sec traverse la tour régénérée et sort par le silencieux. Il finit de refroidir le tamis."],
+["Pressurisation / Égalisation",345,360,"var(--c4)","La vanne d’échappement se ferme alors que CV-07 reste ouverte : la tour régénérée monte à la pression de service et s’égalise avec la tour en séchage avant la bascule."]];
+const O=(t,h)=>({CV1:!h,CV8:!h,CV2:!!h,CV9:!!h,CV3:!!h&&t>=1&&t<345,CV4:!h&&t>=1&&t<345,CV5:!!h&&t>=5&&t<150,CV6:!h&&t>=5&&t<150,CV7:t>=155,BL:t>=5&&t<150,HT:t>=5&&t<120,PV:t<5});
+const S={run:0,t:0,h:0,sp:60};
+const VV=[["CV1",315,340],["CV2",405,340],["CV3",315,300],["CV4",405,300],["CV5",315,110],["CV6",405,110],["CV7",360,85],["CV8",315,60],["CV9",405,60],["PV",360,412]];
+const VP=[["CV1",355,418],["CV2",465,418],["CV3",355,370],["CV4",465,370],["CV5",355,152],["CV6",465,152],["CV7",410,124],["CV8",355,96],["CV9",465,96],["PV",322,478]];
+let h="";
+["M300 182V96H520V182","M300 124H520","M300 152H520","M410 96V68H570","M600 68H735V436","M300 345V418H520V345","M300 370H520","M410 336V370","M12 418H200","M232 418H252V452H410V418","M380 452V478H262","M100 178H182","M232 178H410V152"].forEach(d=>h+=`<path d="${d}" fill="none" stroke="#1b1b1b" stroke-width="3"/>`);
+h+=`<polygon points="30,418 14,411 14,425"/><polygon points="735,448 727,434 743,434"/><polygon points="262,478 276,471 276,485"/><polygon points="238,171 252,178 238,185"/>`;
+let bl="";for(let a=0;a<360;a+=60)bl+=`<ellipse cx="55" cy="170" rx="6" ry="13" fill="#d9dde2" stroke="#1b1b1b" transform="rotate(${a} 55 185)"/>`;
+h+=`<rect x="8" y="6" width="118" height="24" rx="4" fill="#d02020"/><text class="wt" x="67" y="23" text-anchor="middle" style="font-size:14px;letter-spacing:1px">SIMULATION</text><text class="tt" x="400" y="28" text-anchor="middle">AIR DRYER UNIT</text>
+<rect x="12" y="142" width="90" height="86" rx="30" fill="#9aa0a6" stroke="#1b1b1b" stroke-width="2"/><g id="fan">${bl}<circle cx="55" cy="185" r="5" fill="#555"/></g>
+<text id="bt" x="10" y="132" style="font-size:13px"></text><text x="57" y="246" text-anchor="middle">REGN. BLOWER</text>
+<rect x="182" y="100" width="50" height="165" rx="14" fill="#2f7fe6" stroke="#111" stroke-width="2"/><rect id="el" x="192" y="108" width="14" height="150" fill="#7fd0f5" stroke="#111"/>
+<text class="wt" transform="translate(221,186) rotate(-90)" text-anchor="middle">REGN. HEATER</text>
+<text id="hl" x="207" y="74" text-anchor="middle" style="font-size:13px"></text><circle id="hc" cx="207" cy="90" r="6" stroke="#1b1b1b"/>
+<rect id="tA" x="255" y="182" width="90" height="163" rx="26" stroke="#111" stroke-width="2"/><rect id="tB" x="475" y="182" width="90" height="163" rx="26" stroke="#111" stroke-width="2"/>
+<text class="wt" transform="translate(306,268) rotate(-90)" text-anchor="middle" style="font-size:15px">AIR DRYER</text><text class="wt" transform="translate(526,268) rotate(-90)" text-anchor="middle" style="font-size:15px">AIR DRYER</text>
+<text id="mA" class="wt" x="300" y="205" text-anchor="middle" style="font-size:10px"></text><text id="mB" class="wt" x="520" y="205" text-anchor="middle" style="font-size:10px"></text>
+<rect x="368" y="190" width="64" height="30" fill="#7b4a1a" stroke="#1b1b1b" stroke-width="2"/><text id="vmin" class="wt" x="400" y="212" text-anchor="middle" style="font-size:18px"></text><text x="440" y="213" style="font-size:13px;font-style:italic;text-decoration:underline">Min.</text>
+<path d="M410 226L434 250H421V262H399V250H386Z" fill="#fff" stroke="#1b1b1b" stroke-width="2"/><rect x="392" y="262" width="36" height="74" fill="#f7f2b0" stroke="#1b1b1b" stroke-width="2"/><text transform="translate(414,300) rotate(-90)" text-anchor="middle">SILENCER</text>
+<rect x="196" y="414" width="4" height="8" fill="#1b1b1b"/><rect x="232" y="414" width="4" height="8" fill="#1b1b1b"/><rect x="200" y="394" width="32" height="84" rx="10" fill="#2f7fe6" stroke="#111" stroke-width="2"/><text class="wt" transform="translate(220,440) rotate(-90)" text-anchor="middle">FILTER</text>
+<rect x="566" y="64" width="4" height="8" fill="#1b1b1b"/><rect x="600" y="64" width="4" height="8" fill="#1b1b1b"/><rect x="570" y="56" width="30" height="94" rx="10" fill="#2f7fe6" stroke="#111" stroke-width="2"/><text class="wt" transform="translate(590,105) rotate(-90)" text-anchor="middle">FILTER</text>
+<rect x="600" y="4" width="190" height="36" fill="#2a2a2a" stroke="#38c2d6" stroke-width="4"/><text id="vDPM" class="big" x="695" y="33" text-anchor="middle"></text>
+<path d="M640 54V68" stroke="#1b1b1b" stroke-width="2"/><circle id="dm" cx="640" cy="54" r="6" stroke="#1b1b1b"/><text x="652" y="58" style="font-size:10px">DPM-01</text>
+<text x="15" y="442">WET AIR IN</text><text x="655" y="468">DRY AIR OUT</text>`;
+const B=(id,x,y,w,u,lab)=>`<text class="tg" x="${x+w/2}" y="${y-5}" text-anchor="middle">${lab||id}</text><rect x="${x}" y="${y}" width="${w}" height="26" fill="#2a2a2a" stroke="#38c2d6" stroke-width="3"/><text id="v${id}" class="iv" x="${x+w/2}" y="${y+20}" text-anchor="middle"></text>`+(u?`<text class="un" x="${x+w+4}" y="${y+22}">${u}</text>`:"");
+const C=(x,y,d)=>`<path d="${d}" fill="none" stroke="#1b1b1b" stroke-width="2"/><circle cx="${x}" cy="${y}" r="6" fill="#2fb344" stroke="#1b1b1b"/>`;
+h+=B("PT-01",15,358,52,"Bar")+C(41,396,"M41 396V418")+B("TT-01",90,358,52,"°C")+C(116,396,"M116 396V418");
+h+=B("DPT-01",176,346,62,"")+`<path d="M180 372V418M236 372V418" fill="none" stroke="#1b1b1b" stroke-width="1.5"/>`;
+h+=B("DPT-03",112,130,56,"")+`<path d="M116 156V178M164 156V178" fill="none" stroke="#1b1b1b" stroke-width="1.5"/><ellipse cx="140" cy="178" rx="4" ry="12" fill="#cfd4d9" stroke="#1b1b1b"/>`;
+h+=B("TT-03",238,128,50,"")+C(270,166,"M270 166V178")+B("TT-02",115,208,56,"","TT-02 °C")+C(143,246,"M143 246V256H182");
+h+=B("DPT-02",622,112,64,"")+B("PT-02",622,196,64,"Bar")+C(654,234,"M654 234V252H735")+B("TT-04",622,280,64,"°C")+C(654,318,"M654 318V336H735");
+VP.forEach(([k,x,y])=>h+=`<polygon points="${x-11},${y-7} ${x+11},${y+7} ${x+11},${y-7} ${x-11},${y+7}" fill="#222" stroke="#111"/><circle id="d${k}" cx="${x}" cy="${y-17}" r="6" fill="#e03a3a" stroke="#1b1b1b"/><text x="${x}" y="${y+22}" text-anchor="middle">${k=="PV"?"PV-001":k.replace("CV","CV-0")}</text>`);
+$("sy").innerHTML=h;
+function upd(o){
+const G="#2fb344",R="#e03a3a",ex=Math.exp,t=S.t,pos=S.h*360+t;
+VP.forEach(([k])=>$("d"+k).setAttribute("fill",o[k]?G:R));
+$("tA").setAttribute("fill",S.h?"#2f7fe6":"#2fc040");$("tB").setAttribute("fill",S.h?"#2fc040":"#2f7fe6");
+$("mA").textContent=S.h?"RÉGÉNÉRATION":"SÉCHAGE";$("mB").textContent=S.h?"SÉCHAGE":"RÉGÉNÉRATION";
+$("bt").textContent="BLOWER "+(o.BL?"ON":"OFF");$("bt").style.fill=o.BL?"#12a02c":R;
+$("hl").textContent="HEATER "+(o.HT?"ON":"OFF");$("hl").style.fill=o.HT?"#12a02c":R;$("hc").setAttribute("fill",o.HT?G:R);
+$("el").setAttribute("fill",o.HT?"#e0364a":"#7fd0f5");$("fan").setAttribute("class",o.BL&&S.run?"spin":"");
+const p1=7.45+.35*Math.sin(pos/37),t1=32.3+1.9*Math.sin(pos/61+1),am=48.5+(t1-32)*.2;
+const t2=t<5?am:t<120?Math.min(156,am+(185-am)*(1-ex(-(t-5)/40))):am+(156-am)*ex(-(t-120)/40);
+const d=t<5?-10.8:t<120?9-19.8*ex(-(t-5)/1.5):-10.8+19.8*ex(-(t-120)/30),dp=-61+29*ex(-t/40);
+const V={"PT-01":p1,"PT-02":p1-.35,"TT-01":t1,"TT-02":t2,"TT-03":t2+d,"TT-04":t1+6+4*ex(-t/60),"DPT-01":15.2+3.6*ex(-t/60),"DPT-02":307-113*ex(-t/60),"DPT-03":o.BL?31.2:.5};
+for(const k in V)$("v"+k).textContent=V[k].toFixed(1);
+$("vDPM").textContent=dp.toFixed(1);$("dm").setAttribute("fill",dp<-40?G:R);$("vmin").textContent=Math.floor(t);
+$("vc").innerHTML=GR.map(([g,ks])=>`<div style="margin-bottom:8px"><b>${gt(g,S.h)}</b><br>`+ks.map(k=>{const e=k=="BL"||k=="HT";return`<span class="ch${o[k]?" on":""}">${NM(k)} ${o[k]?(e?"ON":"ouverte"):(e?"OFF":"fermée")}</span>`}).join("")+`</div>`).join("");}
+$("tl").innerHTML=PH.map(p=>`<i style="flex:${p[2]-p[1]};background:${p[3]}" title="${p[0]}"></i>`).join("")+`<div class="cu" id="cu"></div>`;
+const KEYS=[["CV1","CV-01"],["CV2","CV-02"],["CV3","CV-03"],["CV4","CV-04"],["CV5","CV-05"],["CV6","CV-06"],["CV7","CV-07"],["CV8","CV-08"],["CV9","CV-09"],["PV","PV-001"],["BL","Blower"],["HT","Réchauffeur"]];
+const NM=k=>k=="PV"?"PV-001":k=="BL"?"Blower":k=="HT"?"Réchauffeur":k.replace("CV","CV-0");
+const GR=[["A",["CV1","CV3","CV5","CV8"]],["B",["CV2","CV4","CV6","CV9"]],["C",["CV7","PV","BL","HT"]]];
+const gt=(g,h)=>g=="C"?"Commun aux deux tours":"Tour "+g+" · "+((g=="A")==!h?"séchage":"régénération");
+let lh=-1;
+function rs(){$("sl").innerHTML=PH.map((p,i)=>`<div class="st" id="s${i}"><u style="background:${p[3]}"></u><span>${p[0]}</span><em>${p[1]} → ${p[2]} min<br>durée ${p[2]-p[1]} min<br><span id="k${i}"></span></em></div>`).join("")}
+const fm=m=>{m=Math.max(0,m);const s=Math.round(m*60),H=Math.floor(s/3600),M=Math.floor(s%3600/60),X=s%60;return(H?H+" h ":"")+String(M).padStart(H?2:1,"0")+" min "+String(X).padStart(2,"0")+" s"};
+const pi=t=>PH.findIndex(p=>t>=p[1]&&t<p[2]);
+$("bR").onclick=()=>{S.run=!S.run;S.sync=0};
+$("bZ").onclick=()=>{S.run=0;S.t=0;S.h=0;S.sync=0};
+$("bN").onclick=()=>{S.sync=0;const p=PH[pi(S.t)];S.t=p[2];if(S.t>=360){S.t=0;S.h^=1}};
+$("sp").onchange=e=>{S.sp=+e.target.value;S.sync=0};
+$("bS").onclick=()=>{const v=$("sM").value;if(v===""){$("sM").style.borderColor="var(--er)";$("sM").focus();return}
+$("sM").style.borderColor="";const m=Math.min(359,Math.max(0,+v));S.h=+$("sT").value;S.t=m;S.ap=S.h*360+m;S.am=Date.now();S.sp=1;$("sp").value=1;S.run=1;S.sync=1};
+function tick(){
+if(S.run&&S.sync){const q=(S.ap+(Date.now()-S.am)/60000)%720;S.h=q>=360?1:0;S.t=q%360}else if(S.run){S.t+=.2*S.sp/60;if(S.t>=360){S.t-=360;S.h^=1}}
+const i=pi(S.t),p=PH[i],o=O(S.t,S.h);
+upd(o);
+const sta=$("sta");sta.className="pill"+(S.run?" run":"");sta.textContent=S.run?"EN MARCHE":"ARRÊT";
+$("bR").textContent=S.run?"⏸ ARRÊT":"▶ MARCHE";
+const reg=S.h?"A":"B",dry=S.h?"B":"A";
+$("pn").textContent=p[0];$("now").style.borderLeftColor=p[3];$("pn").style.color=p[3];
+$("pd").textContent=`Tour ${dry} en séchage · Tour ${reg} en régénération. ${p[4]}`;
+const ck=m=>S.sync?new Date(Date.now()+m*60000).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"";
+$("tr").textContent=fm(p[2]-S.t);$("te").textContent=fm(S.t-p[1]);$("tb").textContent=fm(360-S.t)+(S.sync?" · à "+ck(360-S.t):"");
+$("nx").textContent=PH[(i+1)%PH.length][0]+(S.sync?" · à "+ck(p[2]-S.t):"");
+$("sS").textContent=S.sync?"Synchronisé sur l’unité (temps réel)":"Simulation libre";
+const pos=S.h*360+S.t;$("tc").textContent=Math.floor(pos/60)+" h "+String(Math.floor(pos%60)).padStart(2,"0")+" min / 12 h";
+$("cu").style.left="calc("+(S.t/360*100)+"% - 1px)";
+if(S.h!==lh){lh=S.h;rs()}
+PH.forEach((q,j)=>{const e=$("s"+j);e.classList.toggle("on",j==i);const kk=$("k"+j);if(kk)kk.textContent=S.sync&&j!=i?"début à "+ck(((q[1]-S.t)%360+360)%360):"";
+e.style.borderColor=j==i?q[3]:"";
+const pr=j<i?100:j==i?(S.t-q[1])/(q[2]-q[1])*100:0;
+e.style.backgroundImage=`linear-gradient(color-mix(in srgb,${q[3]} 22%,transparent),color-mix(in srgb,${q[3]} 22%,transparent))`;e.style.backgroundSize=pr+"% 100%"})}
+setInterval(tick,200);tick();
+if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+</script></body></html>
